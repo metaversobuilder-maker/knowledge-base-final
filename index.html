@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Knowledge Base</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); }
+    </style>
+</head>
+<body class="text-white min-h-screen p-6">
+    <div class="max-w-6xl mx-auto">
+        <!-- Header -->
+        <div class="flex justify-between items-center mb-8">
+            <h1 class="text-4xl font-bold">🧠 Knowledge Base</h1>
+            <button onclick="showAddModal()" class="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg">
+                + Nuevo Tema
+            </button>
+        </div>
+
+        <!-- Stats -->
+        <div class="grid grid-cols-4 gap-4 mb-8">
+            <div class="bg-gray-800/50 p-4 rounded-xl backdrop-blur">
+                <p class="text-3xl font-bold" id="total">0</p>
+                <p class="text-gray-400">Total Temas</p>
+            </div>
+            <div class="bg-gray-800/50 p-4 rounded-xl backdrop-blur">
+                <p class="text-3xl font-bold" id="tech">0</p>
+                <p class="text-gray-400">Tech</p>
+            </div>
+            <div class="bg-gray-800/50 p-4 rounded-xl backdrop-blur">
+                <p class="text-3xl font-bold" id="avg-score">0</p>
+                <p class="text-gray-400">Score Promedio</p>
+            </div>
+            <div class="bg-gray-800/50 p-4 rounded-xl backdrop-blur">
+                <p class="text-3xl font-bold text-green-400" id="quality-high">0</p>
+                <p class="text-gray-400">Alta Calidad</p>
+            </div>
+        </div>
+
+        <!-- Search -->
+        <div class="mb-6">
+            <input type="text" id="search" placeholder="Buscar temas..." 
+                class="w-full bg-gray-800/50 border border-gray-700 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                oninput="filterTopics()">
+        </div>
+
+        <!-- Topics Grid -->
+        <div id="topics-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <!-- Topics will be loaded here -->
+        </div>
+
+        <!-- Modal -->
+        <div id="modal" class="fixed inset-0 bg-black/80 hidden items-center justify-center z-50">
+            <div class="bg-gray-800 rounded-2xl p-6 max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+                <h2 class="text-2xl font-bold mb-4" id="modal-title">Nuevo Tema</h2>
+                <form id="topic-form" class="space-y-4">
+                    <div>
+                        <label class="block text-gray-400 mb-1">Tema *</label>
+                        <input type="text" name="tema" required
+                            class="w-full bg-gray-900 border border-gray-700 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-gray-400 mb-1">Dominio</label>
+                            <select name="dominio" class="w-full bg-gray-900 border border-gray-700 rounded-lg px-4 py-2 focus:outline-none">
+                                <option value="tech">Tech</option>
+                                <option value="business">Business</option>
+                                <option value="research">Research</option>
+                                <option value="other">Otro</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-gray-400 mb-1">Score (0-1)</label>
+                            <input type="number" name="score_calidad" step="0.01" min="0" max="1" value="0.5"
+                                class="w-full bg-gray-900 border border-gray-700 rounded-lg px-4 py-2 focus:outline-none">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-gray-400 mb-1">Hipótesis</label>
+                        <textarea name="hipotesis" rows="2"
+                            class="w-full bg-gray-900 border border-gray-700 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-gray-400 mb-1">Resumen</label>
+                        <textarea name="resumen" rows="3"
+                            class="w-full bg-gray-900 border border-gray-700 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-gray-400 mb-1">Contenido / Investigación</label>
+                        <textarea name="content" rows="6"
+                            class="w-full bg-gray-900 border border-gray-700 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                    </div>
+                    <div class="flex gap-4 pt-4">
+                        <button type="submit" class="flex-1 bg-blue-600 hover:bg-blue-700 py-3 rounded-lg font-medium">
+                            Guardar
+                        </button>
+                        <button type="button" onclick="closeModal()" class="px-6 py-3 bg-gray-700 hover:bg-gray-600 rounded-lg">
+                            Cancelar
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Detail Modal -->
+        <div id="detail-modal" class="fixed inset-0 bg-black/80 hidden items-center justify-center z-50">
+            <div class="bg-gray-800 rounded-2xl p-6 max-w-3xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+                <div class="flex justify-between items-start mb-4">
+                    <h2 class="text-2xl font-bold" id="detail-title"></h2>
+                    <button onclick="closeDetailModal()" class="text-gray-400 hover:text-white text-2xl">&times;</button>
+                </div>
+                <div class="space-y-4">
+                    <div class="flex gap-4">
+                        <span class="bg-blue-600/20 text-blue-400 px-3 py-1 rounded-full text-sm" id="detail-dominio"></span>
+                        <span class="bg-green-600/20 text-green-400 px-3 py-1 rounded-full text-sm" id="detail-score"></span>
+                        <span class="bg-gray-600/20 text-gray-400 px-3 py-1 rounded-full text-sm" id="detail-fecha"></span>
+                    </div>
+                    <div>
+                        <h3 class="text-gray-400 text-sm">Hipótesis</h3>
+                        <p id="detail-hipotesis" class="mt-1"></p>
+                    </div>
+                    <div>
+                        <h3 class="text-gray-400 text-sm">Resumen</h3>
+                        <p id="detail-resumen" class="mt-1"></p>
+                    </div>
+                    <div>
+                        <h3 class="text-gray-400 text-sm">Conclusión</h3>
+                        <p id="detail-conclusion" class="mt-1"></p>
+                    </div>
+                    <div>
+                        <h3 class="text-gray-400 text-sm">Contenido</h3>
+                        <div id="detail-content" class="mt-1 bg-gray-900/50 p-4 rounded-lg max-h-60 overflow-y-auto text-sm"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API = 'http://localhost:8001';
+        let topics = [];
+
+        async function loadTopics() {
+            try {
+                const res = await fetch(`${API}/topics`);
+                const data = await res.json();
+                topics = data.topics || [];
+                renderTopics();
+                updateStats();
+            } catch (e) {
+                console.error('Error loading topics:', e);
+            }
+        }
+
+        function renderTopics() {
+            const grid = document.getElementById('topics-grid');
+            const search = document.getElementById('search').value.toLowerCase();
+            
+            const filtered = topics.filter(t => 
+                t.tema?.toLowerCase().includes(search) || 
+                t.resumen?.toLowerCase().includes(search)
+            );
+
+            grid.innerHTML = filtered.map(topic => `
+                <div class="bg-gray-800/50 p-5 rounded-xl backdrop-blur cursor-pointer hover:bg-gray-700/50 transition" 
+                    onclick="showDetail('${topic.id}')">
+                    <div class="flex justify-between items-start mb-2">
+                        <h3 class="text-lg font-semibold truncate flex-1">${topic.tema}</h3>
+                        <span class="text-xs ${topic.score_calidad >= 0.8 ? 'text-green-400' : topic.score_calidad >= 0.5 ? 'text-yellow-400' : 'text-gray-400'}">
+                            ${(topic.score_calidad || 0).toFixed(2)}
+                        </span>
+                    </div>
+                    <p class="text-gray-400 text-sm line-clamp-2">${topic.resumen || topic.content?.substring(0, 100) || ''}</p>
+                    <div class="mt-3 flex gap-2">
+                        <span class="text-xs bg-blue-600/20 text-blue-400 px-2 py-1 rounded">${topic.dominio || 'tech'}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function updateStats() {
+            document.getElementById('total').textContent = topics.length;
+            document.getElementById('tech').textContent = topics.filter(t => t.dominio === 'tech').length;
+            
+            const scores = topics.map(t => t.score_calidad || 0);
+            const avg = scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : 0;
+            document.getElementById('avg-score').textContent = avg.toFixed(2);
+            document.getElementById('quality-high').textContent = topics.filter(t => t.score_calidad >= 0.8).length;
+        }
+
+        function filterTopics() {
+            renderTopics();
+        }
+
+        function showAddModal() {
+            document.getElementById('modal').classList.remove('hidden');
+            document.getElementById('modal').classList.add('flex');
+            document.getElementById('topic-form').reset();
+        }
+
+        function closeModal() {
+            document.getElementById('modal').classList.add('hidden');
+            document.getElementById('modal').classList.remove('flex');
+        }
+
+        async function showDetail(id) {
+            const topic = topics.find(t => t.id === id);
+            if (!topic) return;
+
+            document.getElementById('detail-title').textContent = topic.tema;
+            document.getElementById('detail-dominio').textContent = topic.dominio || 'tech';
+            document.getElementById('detail-score').textContent = `Score: ${(topic.score_calidad || 0).toFixed(2)}`;
+            document.getElementById('detail-fecha').textContent = topic.fecha ? new Date(topic.fecha).toLocaleDateString() : '';
+            document.getElementById('detail-hipotesis').textContent = topic.hipotesis || 'N/A';
+            document.getElementById('detail-resumen').textContent = topic.resumen || 'N/A';
+            document.getElementById('detail-conclusion').textContent = topic.conclusion || 'N/A';
+            document.getElementById('detail-content').textContent = topic.content || 'Sin contenido';
+
+            document.getElementById('detail-modal').classList.remove('hidden');
+            document.getElementById('detail-modal').classList.add('flex');
+        }
+
+        function closeDetailModal() {
+            document.getElementById('detail-modal').classList.add('hidden');
+            document.getElementById('detail-modal').classList.remove('flex');
+        }
+
+        document.getElementById('topic-form').onsubmit = async (e) => {
+            e.preventDefault();
+            const form = e.target;
+            const data = {
+                id: crypto.randomUUID(),
+                tema: form.tema.value,
+                dominio: form.dominio.value,
+                hipotesis: form.hipotesis.value,
+                resumen: form.resumen.value,
+                score_calidad: parseFloat(form.score_calidad.value),
+                content: form.content.value,
+                fecha: new Date().toISOString()
+            };
+
+            await fetch(`${API}/topics`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(data)
+            });
+
+            closeModal();
+            loadTopics();
+        };
+
+        // Load on start
+        loadTopics();
+    </script>
+</body>
+</html>
